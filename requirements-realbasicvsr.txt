@@ -1,0 +1,17 @@
+# Separate Python 3.10 environment; install CUDA torch and MMCV wheels first.
+torch==1.13.1
+torchvision==0.14.1
+mmcv-full==1.7.1
+mmedit==0.16.0
+numpy==1.23.5
+opencv-python==4.8.1.78
+Pillow==9.5.0
+PyYAML==6.0.2
+# Legacy facexlib relies on torchvision.transforms.functional_tensor.
+facexlib==0.3.0
+av==10.0.0
+lmdb==1.4.1
+tensorboard==2.13.0
+setuptools==69.5.1
+yapf==0.40.1
+ipykernel==6.29.5

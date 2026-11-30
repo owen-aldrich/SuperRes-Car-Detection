@@ -1,0 +1,9 @@
+# Kontrak output preprocessing, bukan format dataset original.
+ready: false
+manifest: data/processed/manifest.csv
+data_yaml: data/processed/data.yaml
+class_names: [car]
+class_id: 0
+split_ratios: {train: 0.70, val: 0.15, test: 0.15}
+leakage_group: video_id
+annotation_statuses: [complete, verified_empty, unannotated, partial, ignore, unknown]

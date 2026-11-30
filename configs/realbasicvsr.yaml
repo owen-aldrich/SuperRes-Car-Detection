@@ -1,0 +1,10 @@
+repository: external/RealBasicVSR
+model_config: configs/realbasicvsr_x4.py
+checkpoint: models/realbasicvsr/RealBasicVSR_x4.pth
+device: '0'
+seed: 42
+scale: 4
+chunk_size: 20
+context_frames: 5
+save_video: false
+# FPS dibaca dari kolom manifest; tidak mengarang default FPS.
