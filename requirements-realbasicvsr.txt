@@ -1,4 +1,6 @@
 # Separate Python 3.10 environment; install CUDA torch and MMCV wheels first.
+# Environment setup and activation: README.md.
+# Car RealBasicVSR: SR stage in notebook 04.
 torch==1.13.1
 torchvision==0.14.1
 mmcv-full==1.7.1

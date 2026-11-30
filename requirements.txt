@@ -1,4 +1,6 @@
 # Python 3.10. Install CUDA torch/torchvision first using README.
+# Environment setup and activation: README.md.
+# Car YOLO: notebooks 02, 03, and M2 detection in 04.
 torch==2.5.1
 torchvision==0.20.1
 ultralytics==8.3.40

@@ -2,7 +2,7 @@
 
 Analisis pengaruh fine-tuning YOLOv8s dan RealBasicVSR pretrained terhadap deteksi **car** pada video CCTV. Proyek berada langsung di root workspace ini. **Seluruh implementasi dan pengujian berupa Jupyter Notebook**, sesuai arahan terbaru; tidak menggunakan modul `.py`.
 
-Kode tersedia untuk tahap 01, 05, 06, dan 07. Tahap 02–04 berupa placeholder karena dataset belum tersedia. Belum ada training, inference pretrained, hasil penelitian, perbandingan akhir, atau deployment.
+Proyek terdiri dari empat notebook utama: Data Preparation, M0, M1, dan M2. Data Preparation masih berupa placeholder karena struktur dataset belum diketahui; belum ada training atau inference pretrained pada dataset penelitian.
 
 ## Rancangan dan urutan kerja
 
@@ -14,7 +14,7 @@ Kode tersedia untuk tahap 01, 05, 06, dan 07. Tahap 02–04 berupa placeholder k
 
 Semua eksperimen memakai frame test, ground truth, threshold, ukuran input model, dan evaluator yang sama. Resolusi sumber dipertahankan. Resize/letterbox internal YOLO diperbolehkan. Bounding box hasil deteksi SR dikembalikan ke koordinat original sebelum metrik dihitung. Test tidak dipakai untuk training, tuning, early stopping, atau memilih checkpoint.
 
-Rencana implementasi yang digunakan: periksa workspace → tetapkan kontrak/config → buat environment dan placeholder → implementasikan M0, M1, SR/M2 → simpan metrik/artefak → uji sintetis → lengkapi dokumentasi. Mengikuti perubahan arahan, fungsi bersama dipindahkan ke sel notebook; tidak ada parser dataset mentah.
+Alur kerja: siapkan environment dari README dan requirements, lengkapi Data Preparation setelah dataset tersedia, lalu jalankan M0, M1, dan M2. Fungsi bersama berada pada sel bertag definitions di notebook M0 dan dimuat oleh notebook eksperimen lain serta pengujian; pemuatan definisi tidak menjalankan eksperimen.
 
 ## Struktur
 
@@ -22,13 +22,10 @@ Rencana implementasi yang digunakan: periksa workspace → tetapkan kontrak/conf
 configs/
   dataset.yaml, training.yaml, detection.yaml, realbasicvsr.yaml
 notebooks/
-  01_environment_setup.ipynb
-  02_data_understanding.ipynb       # deferred
-  03_data_validation.ipynb          # deferred
-  04_data_preprocessing.ipynb       # deferred
-  05_M0_baseline.ipynb
-  06_M1_finetuning.ipynb
-  07_M2_realbasicvsr.ipynb
+  01_data_preparation.ipynb        # placeholder
+  02_M0_baseline.ipynb
+  03_M1_finetuning.ipynb
+  04_M2_realbasicvsr.ipynb
 tests/
   test_pipeline.ipynb
 data/
@@ -98,7 +95,7 @@ MMCV 2.x dan MMagic modern menggunakan API berbeda; jangan mengganti paket legac
 
 **Linux**: gunakan `python3.10 -m venv .venv-yolo` / `.venv-sr` dan `source .venv-yolo/bin/activate` / `source .venv-sr/bin/activate`, lalu perintah `python -m pip ...` yang sama. Linux/WSL2 dapat dipertimbangkan bila compiled ops Windows bermasalah. Simpan source/dataset/path konfigurasi yang sama.
 
-Periksa notebook 01 pada masing-masing kernel. `check_gpu()` menampilkan Python, PyTorch, CUDA availability/version, nama GPU, total/free VRAM dalam byte. Training dan inference penelitian menolak fallback CPU otomatis. Mode CPU `allow_cpu=True` hanya tersedia untuk smoke yang sengaja dibuat dan ditandai `research_result:false`; tidak tersedia tombol CLI yang memicu pekerjaan berat.
+Environment setup dilakukan melalui instruksi di atas dan kedua requirements files; tidak ada notebook environment tersendiri. Jalankan sel **Periksa GPU** pada notebook eksperimen 02, 03, dan 04; pada M2 ulangi sel tersebut setelah berganti kernel. `check_gpu()` menampilkan Python, PyTorch, CUDA availability/version, nama GPU, total/free VRAM dalam byte. Training dan inference penelitian menolak fallback CPU otomatis. Mode CPU `allow_cpu=True` hanya tersedia untuk smoke yang sengaja dibuat dan ditandai `research_result:false`; tidak tersedia tombol CLI yang memicu pekerjaan berat.
 
 Untuk unit tests lokal minimal, paket yang diperlukan adalah NumPy, PyYAML, OpenCV, torch, pycocotools dan nbformat; tidak perlu weights atau GPU. Instalasi penuh tidak dilakukan otomatis dari notebook. Setiap run merekam daftar paket aktual dalam `environment.txt`; dua requirements merupakan pin dependensi utama, bukan lock seluruh paket transitif.
 
@@ -113,6 +110,19 @@ Anggota kelompok menyiapkan manual:
 Semua loader memerlukan file lokal; tidak ada downloader dataset/weights. Wrapper SR membangun backbone melalui builder resmi, mengekstrak `generator_ema.*` dari state_dict dan memakai strict loading. Ini mengikuti pemilihan EMA saat inference MMEditing ([forward_test resmi](https://github.com/open-mmlab/mmediting/blob/v0.16.0/mmedit/models/restorers/real_esrgan.py)); discriminator/loss tidak dibuat agar tidak mengunduh VGG yang tidak dibutuhkan. Format checkpoint lain ditolak dengan pesan jelas.
 
 Referensi repository RealBasicVSR berlisensi [Apache 2.0](https://github.com/ckkelvinchan/RealBasicVSR/blob/master/LICENSE). Ultralytics versi yang dipakai mendeklarasikan [AGPL 3.0](https://github.com/ultralytics/ultralytics/blob/v8.3.40/pyproject.toml). Periksa ketentuan distribusi checkpoint dan dataset dari sumber masing-masing.
+
+## Data Preparation (placeholder)
+
+Notebook `01_data_preparation.ipynb` menggabungkan enam tahap berikut; seluruhnya menunggu struktur dan contoh anotasi dataset asli.
+
+1. **Data Understanding:** informasi dasar berupa jumlah gambar/video, resolusi, daftar kelas, format anotasi, contoh bounding box, serta urutan dan kontinuitas frame RealBasicVSR. Tidak memerlukan EDA atau analisis statistik lanjutan.
+2. **Data Validation:** pemeriksaan gambar/label hilang, file korup/duplikat, bbox/class ID, gap frame, missing annotations, dan ignore regions.
+3. **Data Cleaning:** perbaikan hanya bila diperlukan, dengan catatan perubahan; frame konteks temporal tetap dipertahankan.
+4. **Data Transformation:** mapping car=0, format YOLO dan manifest, dengan resolusi serta urutan frame original.
+5. **Data Splitting:** rencana 70/15/15 berdasarkan video, sequence, atau kamera; pertimbangkan official split dan cegah leakage.
+6. **Final Validation:** pemeriksaan ulang seluruh keluaran dan split sebelum dataset diberi ready:true; ini pemeriksaan kesiapan data, bukan evaluasi akhir eksperimen.
+
+Belum ada parser dataset mentah, data cleaning, konversi, split, atau hasil validasi aktual. Ringkasan dasar dataset, laporan validasi/cleaning dan manifest akan dibuat setelah format sumber dikonfirmasi.
 
 ## Kontrak preprocessing yang masih menunggu dataset
 
@@ -165,20 +175,19 @@ nc: 1
 
 Adapter training menghasilkan YAML runtime dari daftar manifest yang disetujui dan hanya memuat train/val. `path` contoh di atas merupakan relatif terhadap root proyek dalam kontrak ini; gunakan adapter notebook saat training agar resolver path Ultralytics tidak bergantung pada folder datasets global. Tidak ada download directive. YAML runtime mengandung absolute paths komputer pelaksana; konfigurasi sumber tetap relatif dan harus diregenerasi bila pindah komputer.
 
-Split awal 70/15/15 dapat disesuaikan setelah official split dan grouping diketahui. Default guard memakai video_id; pilih sequence_id atau camera_id di configs/dataset.yaml jika metodologi mengharuskannya. Keanggotaan sequence tetap tidak boleh melintasi split. Guard identifier belum mendeteksi duplikat konten antarvideo atau overlap dari ekspor ulang; audit tersebut tetap tugas tahap 03.
+Split awal 70/15/15 dapat disesuaikan setelah official split dan grouping diketahui. Default guard memakai video_id; pilih sequence_id atau camera_id di configs/dataset.yaml jika metodologi mengharuskannya. Keanggotaan sequence tetap tidak boleh melintasi split. Guard identifier belum mendeteksi duplikat konten antarvideo atau overlap dari ekspor ulang; audit tersebut masuk Data Validation di notebook Data Preparation.
 
-Set `ready:true` hanya setelah tahap 02–04 selesai. Kekurangan file akan menghasilkan informative error sebelum model dijalankan.
+Set `ready:true` hanya setelah keenam tahap Data Preparation selesai dan lolos Final Validation. Kekurangan file akan menghasilkan informative error sebelum model dijalankan.
 
 ## Menjalankan notebook
 
-1. Buka root project dengan VS Code atau Jupyter. Pilih kernel **Car YOLO**.
-2. Jalankan notebook 01. Sel `definitions` berisi utilities, dataset interface dan metrik yang dipakai ulang.
-3. Lengkapi notebook 02–04 setelah informasi dataset diterima; saat ini hanya placeholder.
-4. Notebook 05: setelah weights/config/dataset siap, ubah `RUN_M0=True`, lalu jalankan. Catat path outputs/M0/<run>.
-5. Notebook 06: tinjau training.yaml dan catat setiap perubahan batch/AMP sebelum run. Ubah `RUN_TRAINING=True` untuk training CUDA. Catat outputs/M1/training/<run>.
-6. Masih di notebook 06, isi `M0_RUN` dan `TRAINING_RUN`; ubah `RUN_M1=True` untuk inference best.pt. Catat outputs/M1/<run>.
-7. Notebook 07 bagian A: pilih kernel **Car RealBasicVSR**, jalankan bootstrap/definitions, aktifkan `RUN_SR=True`. Catat path data/super_resolution/realbasicvsr/<run>.
-8. Notebook 07 bagian B: pilih kernel **Car YOLO**, jalankan ulang bootstrap, isi `M1_RUN` dan `SR_RUN`, aktifkan `RUN_M2=True`.
+1. Ikuti instalasi dua environment pada README dan requirements files, lalu buka root project dengan VS Code atau Jupyter.
+2. Buka **01_data_preparation.ipynb** dengan kernel Car YOLO; notebook ini masih placeholder sampai struktur dataset diterima.
+3. Buka **02_M0_baseline.ipynb** dengan kernel Car YOLO, jalankan persiapan/fungsi bersama dan pemeriksaan GPU. Setelah dataset/weights siap, aktifkan RUN_M0 dan catat outputs/M0/<run>.
+4. Buka **03_M1_finetuning.ipynb** dengan kernel Car YOLO, jalankan persiapan dan pemeriksaan GPU. Tinjau training.yaml (maksimal 30 epoch), aktifkan RUN_TRAINING, lalu catat outputs/M1/training/<run>.
+5. Masih di notebook 03, isi M0_RUN dan TRAINING_RUN, lalu aktifkan RUN_M1 untuk inference best.pt; catat outputs/M1/<run>.
+6. Buka **04_M2_realbasicvsr.ipynb** bagian A dengan kernel Car RealBasicVSR, jalankan persiapan, pemeriksaan GPU dan definisi SR. Aktifkan RUN_SR dan catat data/super_resolution/realbasicvsr/<run>.
+7. Pada notebook 04 bagian B, ganti kernel ke Car YOLO, jalankan ulang persiapan dan pemeriksaan GPU, isi M1_RUN/SR_RUN, lalu aktifkan RUN_M2.
 
 Semua flag RUN disimpan false. **Run All pada notebook yang baru diterima tidak memulai training/inference.** Setelah selesai, kembalikan flag false sebelum membagikan notebook. `load_definitions()` hanya mengeksekusi sel bertag definitions; sel pengaturan/eksekusi eksperimen tidak dimuat. Notebook sumber harus dipercaya sebagaimana kode Python lainnya. Restart kernel dan jalankan bootstrap lagi setelah mengubah definisi.
 
@@ -188,11 +197,11 @@ M1 mengharuskan hash pretrained dari training sama dengan M0. M2 mengambil path 
 
 Konfigurasi awal: YOLOv8s, 30 epoch, batch 16, imgsz 640, AdamW eksplisit, lr0 0.001, weight decay 0.0005, patience 10, seed 42, full-model fine-tuning dan AMP bila lolos pemeriksaan lokal. Tidak ada backbone freeze manual atau hyperparameter search.
 
-Notebook 06 menjelaskan backbone/neck/head, adaptasi satu kelas, losses, backpropagation, AdamW, validation dan early stopping. Scheduler linear (`cos_lr:false`) menuju lrf 0.01, warmup 3 epoch, momentum 0.937, nbs 64, loss weights dan augmentasi dipatok di YAML. Ultralytics melakukan akumulasi gradien dan menyesuaikan effective weight decay terhadap batch/nbs; grup optimizer aktual direkam. Pengaturan tambahan yang diwariskan library tercatat di args.yaml dan resolved_training.json. Hindari memasang albumentations tambahan di environment penelitian karena dapat mengaktifkan augmentasi opsional.
+Notebook 03 memuat pipeline full-model fine-tuning, validation, early stopping, pemilihan best checkpoint, dan resume. Scheduler linear (`cos_lr:false`) menuju lrf 0.01, warmup 3 epoch, momentum 0.937, nbs 64, loss weights dan augmentasi dipatok di YAML. Ultralytics melakukan akumulasi gradien dan menyesuaikan effective weight decay terhadap batch/nbs; grup optimizer aktual direkam. Pengaturan tambahan yang diwariskan library tercatat di args.yaml dan resolved_training.json. Hindari memasang albumentations tambahan di environment penelitian karena dapat mengaktifkan augmentasi opsional.
 
 Best checkpoint memakai validation fitness Ultralytics 8.3.40, `0.1*mAP50 + 0.9*mAP50:95` ([kode resmi](https://github.com/ultralytics/ultralytics/blob/v8.3.40/ultralytics/utils/metrics.py)). Callback mencatat epoch pemilihan aktual tanpa bergantung hanya pada pembulatan results.csv. Nilai precision/recall history Ultralytics dapat memakai operating point berbeda dari threshold tetap 0.25 metrik test; jangan mencampurkannya.
 
-Untuk resume setelah terhenti, notebook 06:
+Untuk resume setelah terhenti, notebook 03:
 
 ```python
 RESUME_CHECKPOINT = 'models/M1/<run>/weights/last.pt'
@@ -226,13 +235,13 @@ FPS deteksi = jumlah semua frame / waktu predict; FPS pipeline = jumlah semua fr
 
 Prediksi per frame menyimpan image/video/sequence/camera/frame_index, GT reference/status, dimensi original, waktu inference, class=0, confidence dan bbox xyxy original. Prediksi di bawah 0.25 tetap tersimpan untuk AP; visual hanya menampilkan ≥0.25. Data GT dan prediksi tidak perlu diproses/training ulang untuk analisis berikutnya.
 
-Kirim kembali **seluruh folder run yang dirujuk**, konfigurasi, versi source notebook yang dipakai, dan models/M1/<run> untuk best.pt/last.pt serta kurva. Sertakan laporan statistik dataset, validation report dan manifest split setelah tahap 02–04 diimplementasikan, catatan perubahan config, hardware, contoh frame/video, timing/FPS dan logs. Dua laporan dataset tersebut belum dibuat secara fiktif sekarang. Untuk reproduksi SR, sertakan provenance dan config/checkpoint identity; PNG besar dapat dipindahkan terpisah dengan manifest/hash tetap utuh.
+Kirim kembali **seluruh folder run yang dirujuk**, konfigurasi, versi source notebook yang dipakai, dan models/M1/<run> untuk best.pt/last.pt serta kurva. Sertakan ringkasan dasar dataset, laporan validasi/cleaning, dan manifest split setelah Data Preparation diimplementasikan, catatan perubahan config, hardware, contoh frame/video, timing/FPS dan logs. Laporan persiapan data belum dibuat karena dataset belum tersedia. Untuk reproduksi SR, sertakan provenance dan config/checkpoint identity; PNG besar dapat dipindahkan terpisah dengan manifest/hash tetap utuh.
 
 Folder run selalu unik. Resume adalah kelanjutan eksplisit yang mengubah folder model asal setelah mengarsipkan checkpoint sebelumnya. Jika proses gagal, metadata.status=failed dan exception dicatat. File hasil parsial tidak dipakai sebagai reference_run completed.
 
 ## Pengujian
 
-Buka `tests/test_pipeline.ipynb` dengan kernel Car YOLO dan jalankan berurutan. Fungsi dimuat dari notebook, lalu unittest bekerja pada temporary files dan fake models. Tidak ada dataset/weights yang diunduh.
+Buka `tests/test_pipeline.ipynb` dengan kernel Car YOLO dan jalankan berurutan. Fungsi dimuat dari notebook eksperimen 02, 03, dan 04, lalu unittest bekerja pada temporary files dan fake models. Tidak ada dataset/weights yang diunduh.
 
 Pengujian saat implementasi: kontrak manifest, label, leakage, numeric ordering/gaps, config/path, x4 bbox, metrik COCO known-answer, TP/FP/FN, AP confidence rendah, empty ground truth, output prediksi, exception logging, run unik, pemilihan fitness dan orchestration M0→M1→SR→M2 dengan **model tiruan**. Pengujian notebook, jumlah lulus dan batas cakupannya dicatat pada notebook test setelah verifikasi terakhir.
 
@@ -242,9 +251,9 @@ Belum diuji: instalasi environment lengkap yang dipatok, CUDA, pembacaan checkpo
 
 | Gejala | Tindakan |
 |---|---|
-| Dataset belum disetujui / manifest hilang | Tunggu tahap 02–04, jangan mengganti ready:true hanya untuk melewati guard |
+| Dataset belum disetujui / manifest hilang | Selesaikan Data Preparation notebook 01, jangan mengganti ready:true hanya untuk melewati guard |
 | Missing weights | Letakkan file lokal sesuai YAML; periksa kapitalisasi/path dan asal checkpoint |
-| CUDA unavailable | Pilih kernel yang benar, cek driver dan wheel torch CUDA, jalankan notebook 01 |
+| CUDA unavailable | Pilih kernel yang benar, cek driver dan wheel torch CUDA, jalankan sel Periksa GPU pada notebook eksperimen yang aktif |
 | no kernel image / unsupported GPU | Stack legacy mungkin tidak mendukung arsitektur GPU baru; kirim model GPU dan driver sebelum memutuskan stack lain |
 | mmcv._ext / compiled ops gagal | Cocokkan torch 1.13.x, CUDA 11.7, CPython 3.10 dan mmcv-full 1.7.1; jangan memasang mmcv 2.x |
 | out of memory training | Tetapkan batch lebih kecil **sebelum** run utama, simpan config/alasan; jangan memilih berdasarkan test |
@@ -267,4 +276,4 @@ Belum diuji: instalasi environment lengkap yang dipatok, CUDA, pembacaan checkpo
 - Official split dan potensi overlap konten, ekspor ulang atau kamera yang sama lintas split.
 - Model GPU, total VRAM, OS, versi driver/CUDA; lokasi pretrained weights dan commit repo SR.
 
-Setelah informasi tersebut tersedia, tahap 02–04 dan adapter format sumber dapat dilengkapi. Final evaluation dan kesimpulan tetap menunggu hasil eksperimen nyata.
+Setelah informasi tersebut tersedia, enam tahap pada notebook Data Preparation dan adapter format sumber dapat dilengkapi. Final evaluation dan kesimpulan tetap menunggu hasil eksperimen nyata.
